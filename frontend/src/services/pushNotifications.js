@@ -34,7 +34,7 @@ export async function disablePushNotifications() {
   const token = await getToken(messaging, { vapidKey: VAPID_KEY }).catch(() => null);
   if (token) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) await fetch(`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/notifications/devices`, {
+    if (session?.access_token) await fetch(`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/push/register`, {
       method: "DELETE", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ token }),
     });
   }
