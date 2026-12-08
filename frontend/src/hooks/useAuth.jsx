@@ -31,6 +31,11 @@ const INITIAL = {
 
 const AuthContext = createContext(null);
 
+// Absolute session lifetime: 6 hours from successful sign-in, regardless of activity.
+const SESSION_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const SESSION_STARTED_AT_KEY = "nivasa_session_started_at";
+
+
 /**
  * Map the server's canonical role to the frontend's shorter display role
  * used in routing and AdminLayout.
@@ -127,7 +132,7 @@ export function AuthProvider({ children }) {
       );
     }
 
-    const { data, error } = await supabase.auth.setSession({
+    sessionStorage.setItem(SESSION_STARTED_AT_KEY, String(Date.now()));\n    const { data, error } = await supabase.auth.setSession({
       access_token: response.session.access_token,
       refresh_token: response.session.refresh_token,
     });
