@@ -8,6 +8,7 @@ export function getFirebaseAdminMessaging() {
   if (!raw) return null;
   let serviceAccount;
   try { serviceAccount = JSON.parse(raw); } catch { throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON."); }
+  if (serviceAccount.private_key) serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, "\n");
   const app = getApps().find((item) => item.name === "nivasa-fcm") || initializeApp({ credential: cert(serviceAccount) }, "nivasa-fcm");
   messaging = getMessaging(app);
   return messaging;
