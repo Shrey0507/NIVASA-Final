@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
 
-import { AppSidebar } from "./AppSidebar";
 import { Topbar } from "./Topbar";
 import { FloatingPageNav } from "./FloatingPageNav";
 
@@ -29,16 +28,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <AppSidebar
-        items={nav}
-        subtitle={subtitle}
-        user={user}
-        role={role}
-        onLogout={onLogout}
-        className="fixed inset-y-0 left-0 z-40 hidden lg:flex"
-      />
-
-      <div className="flex min-h-screen flex-col lg:pl-[264px]">
+      <div className="flex min-h-screen flex-col">
         <Topbar
           title={resolvedTitle}
           nav={nav}
