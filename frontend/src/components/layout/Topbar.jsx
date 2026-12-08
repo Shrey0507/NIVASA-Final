@@ -2,6 +2,8 @@ import { Bell, Menu, UserRound, LogOut, ShieldCheck, GraduationCap } from "lucid
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMyNotices } from "@/services/studentService";
+import { enablePushNotifications, disablePushNotifications } from "@/services/pushNotifications";
+import { useAuth } from "@/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -32,6 +34,9 @@ export function Topbar({
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState("");
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState("");
 
   useEffect(() => {
     if (!showNotifications || !notificationsOpen) return;
@@ -109,6 +114,16 @@ export function Topbar({
             </PopoverContent>
           </Popover>
         )}
+        {showNotifications && isAuthenticated && <Popover>
+          <PopoverTrigger asChild><Button variant="ghost" size="icon" title="Push notification settings" aria-label="Push notification settings"><Bell className="size-4"/></Button></PopoverTrigger>
+          <PopoverContent align="end" className="w-72 space-y-3">
+            <p className="text-sm font-semibold">Device notifications</p>
+            <p className="text-xs text-muted-foreground">Allow NIVASA to send grievance and hostel updates to this browser.</p>
+            <Button className="w-full" disabled={pushBusy} onClick={async () => { setPushBusy(true); setPushMessage(""); try { await enablePushNotifications(); setPushMessage("This browser is registered for push notifications."); } catch (e) { setPushMessage(e.message); } finally { setPushBusy(false); } }}>{pushBusy ? "Working…" : "Enable push notifications"}</Button>
+            <Button variant="outline" className="w-full" disabled={pushBusy} onClick={async () => { setPushBusy(true); setPushMessage(""); try { await disablePushNotifications(); setPushMessage("Push notifications disabled for this browser."); } catch (e) { setPushMessage(e.message); } finally { setPushBusy(false); } }}>Disable on this browser</Button>
+            {pushMessage && <p role="status" className="text-xs text-muted-foreground">{pushMessage}</p>}
+          </PopoverContent>
+        </Popover>}
         <ThemeMenu />
         <Popover>
           <PopoverTrigger asChild>
