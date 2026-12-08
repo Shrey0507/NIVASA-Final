@@ -1,4 +1,4 @@
-import { getToken, onMessage } from "firebase/messaging";
+import { getToken, deleteToken, onMessage } from "firebase/messaging";
 import supabase from "@/lib/supabase";
 import { getMessagingIfSupported, isFirebaseConfigured } from "@/lib/firebase";
 
@@ -38,6 +38,7 @@ export async function disablePushNotifications() {
       method: "DELETE", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ token }),
     });
   }
+  if (messaging && token) await deleteToken(messaging).catch(() => {});
   await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js").then((r) => r?.unregister());
 }
 
