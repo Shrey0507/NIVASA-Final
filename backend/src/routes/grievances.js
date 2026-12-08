@@ -11,11 +11,12 @@ const router = Router();
 router.get("/", async (req, res, next) => {
   try {
     const { student_id, status, category, limit = 50 } = req.query;
+    const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 50));
     let query = req.supabaseAdmin
       .from("grievances")
-      .select("*, students(full_name, usn)")
+      .select("*, students(full_name, usn, hostel)")
       .order("created_at", { ascending: false })
-      .limit(Number(limit));
+      .limit(safeLimit);
 
     if (req.role === "student") {
       const { data: studentRec } = await req.supabaseAdmin
@@ -30,6 +31,14 @@ router.get("/", async (req, res, next) => {
       }
     } else {
       if (student_id) query = query.eq("student_id", student_id);
+      if (req.role !== "super_admin") {
+        const expectedHostel = req.role === "boys_admin" ? "boys" : "girls";
+        const { data: scopedStudents, error: studentsError } = await req.supabaseAdmin.from("students").select("id").eq("hostel", expectedHostel);
+        if (studentsError) throw studentsError;
+        const ids = (scopedStudents || []).map((s) => s.id);
+        if (!ids.length) return res.json({ data: [] });
+        query = query.in("student_id", ids);
+      }
     }
 
     if (status) query = query.eq("status", status);
