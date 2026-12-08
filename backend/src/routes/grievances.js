@@ -37,6 +37,28 @@ router.get("/", async (req, res, next) => {
 
     const { data, error } = await query;
     if (error) throw error;
+
+    // Start each response's 24-hour student-visible retention clock on first fetch.
+    // Keep the complete history for staff/admin; expire only the student payload.
+    if (req.role === "student" && Array.isArray(data)) {
+      const now = Date.now();
+      const visible = await Promise.all(data.map(async (g) => {
+        const source = Array.isArray(g.responses) ? g.responses :
+          (g.response ? [{ id: "legacy", respondent: "Hostel Admin", message: g.response, timestamp: g.updated_at }] : []);
+        let changed = false;
+        const tracked = source.map((r) => {
+          if (!r.viewed_at) { changed = true; return { ...r, viewed_at: new Date(now).toISOString() }; }
+          return r;
+        });
+        if (changed) {
+          const { error: saveError } = await req.supabaseAdmin.from("grievances")
+            .update({ responses: tracked }).eq("id", g.id);
+          if (saveError) throw saveError;
+        }
+        return { ...g, responses: tracked.filter((r) => now - new Date(r.viewed_at).getTime() < 86400000), response: null };
+      }));
+      return res.json({ data: visible });
+    }
     res.json({ data });
   } catch (err) {
     next(err);
