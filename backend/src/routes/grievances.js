@@ -104,30 +104,50 @@ router.post("/", async (req, res, next) => {
 /** PATCH /api/grievances/:id — admin only (update status/response) */
 router.patch("/:id", requireAdmin, async (req, res, next) => {
   try {
-    const allowed = {};
-    if (typeof req.body.status === "string") allowed.status = req.body.status;
-    if (typeof req.body.response === "string" && req.body.response.trim()) {
-      const { data: current, error: readError } = await req.supabaseAdmin
-        .from("grievances").select("response, responses").eq("id", req.params.id).single();
-      if (readError) throw readError;
-      const prior = Array.isArray(current.responses) ? current.responses :
-        (current.response ? [{ id: "legacy", respondent: "Hostel Admin", message: current.response, timestamp: new Date().toISOString() }] : []);
-      allowed.responses = [...prior, { id: crypto.randomUUID(), respondent: "Hostel Admin", message: req.body.response.trim(), timestamp: new Date().toISOString() }];
-      allowed.response = req.body.response.trim();
-      if (!allowed.status) allowed.status = "in_progress";
+    const { status, response } = req.body || {};
+    const allowedStatuses = new Set(["open", "pending", "in_progress", "resolved", "closed"]);
+    if (status !== undefined && (typeof status !== "string" || !allowedStatuses.has(status))) {
+      return res.status(400).json({ error: { message: "Invalid grievance status." } });
     }
-    if (!Object.keys(allowed).length) return res.status(400).json({ error: { message: "No valid grievance updates supplied." } });
-    const { data, error } = await req.supabaseAdmin
-      .from("grievances")
-      .update(allowed)
-      .eq("id", req.params.id)
-      .select()
-      .single();
-    if (error) throw error;
-    res.json({ data });
+    if (response !== undefined && (typeof response !== "string" || !response.trim() || response.trim().length > 5000)) {
+      return res.status(400).json({ error: { message: "Response must be 1–5000 characters." } });
+    }
+    if (status === undefined && response === undefined) {
+      return res.status(400).json({ error: { message: "Provide status or response." } });
+    }
+
+    // Admin authority comes from trusted JWT app_metadata via requireAdmin.
+    // Scope non-super-admins to grievances for their hostel before modifying.
+    let scopeQuery = req.supabaseAdmin.from("grievances").select("id, students(hostel)");
+    scopeQuery = scopeQuery.eq("id", req.params.id);
+    const { data: grievance, error: scopeError } = await scopeQuery.maybeSingle();
+    if (scopeError) throw scopeError;
+    if (!grievance) return res.status(404).json({ error: { message: "Grievance not found." } });
+    if (req.role !== "super_admin") {
+      const expectedHostel = req.role === "boys_admin" ? "boys" : "girls";
+      const hostel = String(grievance.students?.hostel || "").toLowerCase();
+      if (hostel !== expectedHostel) return res.status(404).json({ error: { message: "Grievance not found." } });
+    }
+
+    let data;
+    if (response !== undefined) {
+      const { data: appended, error } = await req.supabaseAdmin.rpc("append_grievance_response", {
+        p_grievance_id: req.params.id,
+        p_message: response.trim(),
+        p_respondent: "Hostel Admin",
+      });
+      if (error) throw error;
+      data = appended;
+    }
+    if (status !== undefined) {
+      const { data: updated, error } = await req.supabaseAdmin.from("grievances")
+        .update({ status }).eq("id", req.params.id).select().single();
+      if (error) throw error;
+      data = updated;
+    }
+    return res.json({ data });
   } catch (err) {
     next(err);
   }
 });
 
-export default router;
