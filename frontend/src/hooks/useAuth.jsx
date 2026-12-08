@@ -56,7 +56,16 @@ export function AuthProvider({ children }) {
    * This is the single source of truth — never trust client-side data.
    */
   const loadSession = useCallback(async (session) => {
-    if (!session) return setAuth({ ...INITIAL, loading: false });
+    if (!session) {
+      sessionStorage.removeItem(SESSION_STARTED_AT_KEY);
+      return setAuth({ ...INITIAL, loading: false });
+    }
+    const startedAt = Number(sessionStorage.getItem(SESSION_STARTED_AT_KEY));
+    if (!startedAt || !Number.isFinite(startedAt) || Date.now() - startedAt >= SESSION_MAX_AGE_MS) {
+      sessionStorage.removeItem(SESSION_STARTED_AT_KEY);
+      await supabase.auth.signOut();
+      return setAuth({ ...INITIAL, loading: false });
+    }
     try {
       const me = await apiRequest("/auth/me");
       const serverRole = me.role; // super_admin | boys_admin | girls_admin | student | unknown
@@ -141,6 +150,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
+    try { await apiRequest("/auth/logout", { method: "POST" }); } catch { /* expiry cleanup fallback */ }
+    sessionStorage.removeItem(SESSION_STARTED_AT_KEY);
     await supabase.auth.signOut();
     setAuth({ ...INITIAL, loading: false });
   }, []);
