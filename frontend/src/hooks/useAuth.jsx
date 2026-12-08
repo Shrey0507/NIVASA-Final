@@ -141,7 +141,8 @@ export function AuthProvider({ children }) {
       );
     }
 
-    sessionStorage.setItem(SESSION_STARTED_AT_KEY, String(Date.now()));\n    const { data, error } = await supabase.auth.setSession({
+    sessionStorage.setItem(SESSION_STARTED_AT_KEY, String(Date.now()));
+    const { data, error } = await supabase.auth.setSession({
       access_token: response.session.access_token,
       refresh_token: response.session.refresh_token,
     });
