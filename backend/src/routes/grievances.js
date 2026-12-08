@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAdmin } from "../middleware/authorize.js";
+import { sendPushToUser } from "../lib/firebaseAdmin.js";
 const router = Router();
 
 /**
@@ -136,7 +137,7 @@ router.patch("/:id", requireAdmin, async (req, res, next) => {
 
     // Admin authority comes from trusted JWT app_metadata via requireAdmin.
     // Scope non-super-admins to grievances for their hostel before modifying.
-    let scopeQuery = req.supabaseAdmin.from("grievances").select("id, students(hostel)");
+    let scopeQuery = req.supabaseAdmin.from("grievances").select("id, student_id, students(hostel)");
     scopeQuery = scopeQuery.eq("id", req.params.id);
     const { data: grievance, error: scopeError } = await scopeQuery.maybeSingle();
     if (scopeError) throw scopeError;
@@ -162,6 +163,14 @@ router.patch("/:id", requireAdmin, async (req, res, next) => {
         .update({ status }).eq("id", req.params.id).select().single();
       if (error) throw error;
       data = updated;
+    }
+    if (response !== undefined && grievance.student_id) {
+      const { data: student, error: studentError } = await req.supabaseAdmin.from("students").select("auth_id").eq("id", grievance.student_id).maybeSingle();
+      if (studentError) console.error("[GRIEVANCE_PUSH_LOOKUP]", studentError.message);
+      if (student?.auth_id) {
+        try { await sendPushToUser(req.supabaseAdmin, student.auth_id, { title: "Grievance response received", body: response.trim().slice(0, 180) }, { url: "/student/grievances", tag: `grievance-${req.params.id}` }); }
+        catch (pushError) { console.error("[GRIEVANCE_PUSH]", pushError.message); }
+      }
     }
     return res.json({ data });
   } catch (err) {
