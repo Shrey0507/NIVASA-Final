@@ -31,7 +31,8 @@ export async function enablePushNotifications() {
 export async function disablePushNotifications() {
   const messaging = await getMessagingIfSupported();
   if (!messaging) return;
-  const token = await getToken(messaging, { vapidKey: VAPID_KEY }).catch(() => null);
+  const registration = await navigator.serviceWorker.getRegistration("/firebase-messaging-sw.js");
+  const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }).catch(() => null);
   if (token) {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.access_token) await fetch(`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/push/register`, {
