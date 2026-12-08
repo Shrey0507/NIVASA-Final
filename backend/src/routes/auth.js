@@ -17,6 +17,8 @@ const SUPER_ADMIN_EMAIL = "shreyankvy@gmail.com";
 const LOGIN_FAILURE_LIMIT = 3;
 const LOGIN_LOCK_MS = 30_000;
 const loginAttempts = new Map();
+// Single-active-login registry (process-local; keyed by Supabase user UUID).
+const activeLoginByUser = new Map();
 
 function loginAttemptKey(req, identifier) {
   return String(req.ip || req.socket?.remoteAddress || "unknown") + ":" + String(identifier || "").trim().toLowerCase();
@@ -173,6 +175,11 @@ publicRouter.post("/login", async (req, res, next) => {
     loginAttempts.delete(loginAttemptKey(req, identifier));
 
     const user = signInData.user;
+    const existingLogin = activeLoginByUser.get(user.id);
+    if (existingLogin && existingLogin.sessionId !== signInData.session?.access_token) {
+      return res.status(409).json({ error: { code: "ALREADY_LOGGED_IN", message: "Already Logged in on other device" } });
+    }
+    activeLoginByUser.set(user.id, { sessionId: signInData.session?.access_token, createdAt: Date.now() });
     const session = signInData.session;
     const role = extractRole({
       app_metadata: user.app_metadata,
