@@ -1,6 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
 
-
 import { AppSidebar } from "./AppSidebar";
 import { Topbar } from "./Topbar";
 import { FloatingPageNav } from "./FloatingPageNav";
@@ -52,11 +51,9 @@ export function AppShell({
           profile={profile}
         />
         <main className="relative flex flex-1 flex-col gap-6 p-4 pb-28 sm:p-6 sm:pb-28">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={pathname} className="flex min-h-full flex-1 flex-col gap-6" initial={{ opacity: 0, y: 12, filter: "blur(3px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -8, filter: "blur(2px)" }} transition={{ duration: 0.2, ease: "easeOut" }}>
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          <div key={pathname} className="page-transition flex min-h-full flex-1 flex-col gap-6">
+            <Outlet />
+          </div>
         </main>
         <FloatingPageNav items={nav} />
       </div>
