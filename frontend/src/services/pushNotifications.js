@@ -18,7 +18,7 @@ export async function enablePushNotifications() {
 
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new Error("Sign in before enabling notifications.");
-  const response = await fetch(`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/notifications/devices`, {
+  const response = await fetch(`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/push/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ token, platform: "web" }),
