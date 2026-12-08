@@ -23,7 +23,7 @@ export async function sendPushToUser(supabaseAdmin, userId, notification, data =
   const staleIds = [];
   for (const row of rows || []) {
     try {
-      await fcm.send({ token: row.token, notification, data: Object.fromEntries(Object.entries(data).map(([k,v]) => [k, String(v)])), webpush: { fcmOptions: { link: data.url || "/student/grievances" } } });
+      await fcm.send({ token: row.token, notification, data: Object.fromEntries(Object.entries(data).map(([k,v]) => [k, String(v)])) });
       sent += 1;
     } catch (err) {
       if (["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(err.code)) staleIds.push(row.id);
