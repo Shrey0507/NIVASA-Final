@@ -268,3 +268,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Dashboard route transitions: restrained and respects reduced-motion. */
+@keyframes nivasa-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-transition { animation: nivasa-page-enter 180ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .page-transition { animation: none; }
+}
