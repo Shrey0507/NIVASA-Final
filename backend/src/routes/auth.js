@@ -17,8 +17,7 @@ const SUPER_ADMIN_EMAIL = "shreyankvy@gmail.com";
 const LOGIN_FAILURE_LIMIT = 3;
 const LOGIN_LOCK_MS = 30_000;
 const loginAttempts = new Map();
-// Single-active-login registry (process-local; keyed by Supabase user UUID).
-const activeLoginByUser = new Map();
+
 
 function loginAttemptKey(req, identifier) {
   return String(req.ip || req.socket?.remoteAddress || "unknown") + ":" + String(identifier || "").trim().toLowerCase();
@@ -175,11 +174,6 @@ publicRouter.post("/login", async (req, res, next) => {
     loginAttempts.delete(loginAttemptKey(req, identifier));
 
     const user = signInData.user;
-    const existingLogin = activeLoginByUser.get(user.id);
-    if (existingLogin && existingLogin.sessionId !== signInData.session?.access_token) {
-      return res.status(409).json({ error: { code: "ALREADY_LOGGED_IN", message: "Already Logged in on other device" } });
-    }
-    activeLoginByUser.set(user.id, { sessionId: signInData.session?.access_token, createdAt: Date.now() });
     const session = signInData.session;
     const role = extractRole({
       app_metadata: user.app_metadata,
@@ -198,6 +192,23 @@ publicRouter.post("/login", async (req, res, next) => {
             : "This is a student account. Please use the Student login.",
         },
       });
+    }
+
+    // Acquire a durable, atomic lock shared by all backend instances.
+    // Supabase session_id remains stable when access tokens refresh.
+    const jwtPayload = JSON.parse(Buffer.from(session.access_token.split(".")[1], "base64url").toString("utf8"));
+    const authSessionId = jwtPayload.session_id;
+    if (!authSessionId) {
+      return res.status(500).json({ error: { message: "Unable to identify authentication session." } });
+    }
+    const { data: acquired, error: lockError } = await admin.rpc("acquire_user_session_lock", {
+      p_user_id: user.id,
+      p_session_id: authSessionId,
+      p_expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
+    });
+    if (lockError) throw lockError;
+    if (!acquired) {
+      return res.status(409).json({ error: { code: "ALREADY_LOGGED_IN", message: "Already Logged in on other device" } });
     }
 
     // Resolve linked student record, including safe backfill for older accounts.
@@ -230,6 +241,20 @@ publicRouter.post("/login", async (req, res, next) => {
 // ── Protected router (JWT required — mounted after authMiddleware) ───
 
 export const protectedRouter = Router();
+
+protectedRouter.post("/logout", async (req, res, next) => {
+  try {
+    const sessionId = req.auth?.jwtClaims?.session_id;
+    if (req.userId && sessionId) {
+      const { error } = await req.supabaseAdmin.rpc("release_user_session_lock", {
+        p_user_id: req.userId,
+        p_session_id: sessionId,
+      });
+      if (error) throw error;
+    }
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
 
 /**
  * GET /api/auth/me
