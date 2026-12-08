@@ -95,11 +95,20 @@ router.post("/", async (req, res, next) => {
       studentId = studentRec.id;
     }
 
+    const { subject, category, description } = req.body || {};
+    if (typeof subject !== "string" || !subject.trim() || subject.trim().length > 200 ||
+        typeof category !== "string" || !category.trim() || category.trim().length > 80 ||
+        typeof description !== "string" || !description.trim() || description.trim().length > 5000) {
+      return res.status(400).json({ error: { message: "Subject, category and description are required and must be within allowed lengths." } });
+    }
     const { data, error } = await req.supabaseAdmin
       .from("grievances")
       .insert({
-        ...req.body,
-        student_id: studentId,
+        subject: subject.trim(),
+        category: category.trim(),
+        description: description.trim(),
+        student_id: studentId || req.body.student_id,
+        status: "open",
       })
       .select()
       .single();
