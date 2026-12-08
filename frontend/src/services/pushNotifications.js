@@ -25,6 +25,13 @@ export async function enablePushNotifications() {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload?.error?.message || "Unable to register this device.");
+  const unsubscribeForeground = await listenForForegroundPush((message) => {
+    const title = message.notification?.title || "NIVASA update";
+    const body = message.notification?.body || "You have a new hostel update.";
+    new Notification(title, { body, icon: "/favicon.svg", data: message.data || {} });
+  });
+  // Keep the callback alive for this page; callers can use this helper separately if desired.
+  void unsubscribeForeground;
   return { token, registration };
 }
 
