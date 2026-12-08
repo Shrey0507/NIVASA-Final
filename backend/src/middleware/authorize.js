@@ -13,17 +13,12 @@ const ALL_ROLES = new Set(["super_admin", "boys_admin", "girls_admin", "student"
 
 /**
  * Extract the trusted role from JWT claims.
- * Checks app_metadata first (authoritative), then falls back to user_metadata
- * for backward compatibility with accounts created before migration.
+ * Only app_metadata.role is trusted; user_metadata is user-editable.
  */
 export function extractRole(jwtClaims) {
   const appMeta = jwtClaims?.app_metadata || {};
-  const userMeta = jwtClaims?.user_metadata || {};
-  // app_metadata.role is authoritative
+  // app_metadata is only writable by trusted server-side admin operations.
   if (appMeta.role && ALL_ROLES.has(appMeta.role)) return appMeta.role;
-  // fallback: if user_metadata.role is "student" we trust it (users can set
-  // their own user_metadata, but "student" is the least-privileged role)
-  if (userMeta.role === "student") return "student";
   // No trusted role found
   return null;
 }
