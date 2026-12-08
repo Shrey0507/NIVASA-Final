@@ -85,9 +85,22 @@ router.post("/", async (req, res, next) => {
 /** PATCH /api/grievances/:id — admin only (update status/response) */
 router.patch("/:id", requireAdmin, async (req, res, next) => {
   try {
+    const allowed = {};
+    if (typeof req.body.status === "string") allowed.status = req.body.status;
+    if (typeof req.body.response === "string" && req.body.response.trim()) {
+      const { data: current, error: readError } = await req.supabaseAdmin
+        .from("grievances").select("response, responses").eq("id", req.params.id).single();
+      if (readError) throw readError;
+      const prior = Array.isArray(current.responses) ? current.responses :
+        (current.response ? [{ id: "legacy", respondent: "Hostel Admin", message: current.response, timestamp: new Date().toISOString() }] : []);
+      allowed.responses = [...prior, { id: crypto.randomUUID(), respondent: "Hostel Admin", message: req.body.response.trim(), timestamp: new Date().toISOString() }];
+      allowed.response = req.body.response.trim();
+      if (!allowed.status) allowed.status = "in_progress";
+    }
+    if (!Object.keys(allowed).length) return res.status(400).json({ error: { message: "No valid grievance updates supplied." } });
     const { data, error } = await req.supabaseAdmin
       .from("grievances")
-      .update(req.body)
+      .update(allowed)
       .eq("id", req.params.id)
       .select()
       .single();
