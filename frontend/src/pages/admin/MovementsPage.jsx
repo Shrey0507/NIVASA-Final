@@ -301,7 +301,8 @@ export default function MovementsPage() {
     return { out, returned, overdue };
   }, [records]);
 
-  const visibleRecords = status === "overdue" ? records.filter(r => ["approved", "out"].includes(r.status) && r.expectedReturn && new Date(r.expectedReturn) < new Date()) : records;\n  const pageRecords = visibleRecords.slice((page - 1) * pageSize, page * pageSize);
+  const visibleRecords = status === "overdue" ? records.filter(r => ["approved", "out"].includes(r.status) && r.expectedReturn && new Date(r.expectedReturn) < new Date()) : records;
+  const pageRecords = visibleRecords.slice((page - 1) * pageSize, page * pageSize);
 
   const markReturned = async (record) => {
     await updateMovementRecord(record.id, {
