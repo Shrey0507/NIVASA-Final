@@ -45,7 +45,9 @@ export default function StudentsPage() {
   const [search, setSearch] = useState("");
   const [hostel, setHostel] = useState(ALL);
   const [department, setDepartment] = useState(ALL);
-  const [status, setStatus] = useState(ALL);\n  const [page, setPage] = useState(1);\n  const pageSize = 10;
+  const [status, setStatus] = useState(ALL);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const debouncedSearch = useDebounce(search, 300);
 
   const [showForm, setShowForm] = useState(false);
