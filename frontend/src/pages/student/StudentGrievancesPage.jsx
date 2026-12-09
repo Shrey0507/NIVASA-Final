@@ -44,6 +44,7 @@ export default function StudentGrievancesPage() {
         const replies = Array.isArray(g.responses) ? g.responses : (g.response ? [{ id: "legacy", respondent: "Hostel Admin", message: g.response, timestamp: g.updated_at }] : []);
         return <SectionCard key={g.id} title={g.subject || g.title}>
           <p className="text-sm text-muted-foreground">{g.description}</p>
+          {g.usn && <p className="text-xs text-muted-foreground">Submitted under USN: <span className="font-medium text-foreground">{g.usn}</span></p>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span>{g.category}</span><StatusBadge status={g.status}/></div>
           <details className="mt-4 rounded-lg border border-border/70 bg-muted/20 p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
