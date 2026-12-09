@@ -22,7 +22,7 @@ router.get("/", async (req, res, next) => {
     if (req.role === "student") {
       const { data: studentRec } = await req.supabaseAdmin
         .from("students")
-        .select("id")
+        .select("id, usn")
         .eq("auth_id", req.userId)
         .maybeSingle();
       if (studentRec) {
@@ -105,7 +105,9 @@ router.post("/", async (req, res, next) => {
     const { data, error } = await req.supabaseAdmin
       .from("grievances")
       .insert({
+        title: subject.trim(),
         subject: subject.trim(),
+        usn: studentId ? (await req.supabaseAdmin.from("students").select("usn").eq("id", studentId).maybeSingle()).data?.usn || null : null,
         category: category.trim(),
         description: description.trim(),
         student_id: studentId || req.body.student_id,
@@ -178,3 +180,29 @@ router.patch("/:id", requireAdmin, async (req, res, next) => {
   }
 });
 
+
+
+/** DELETE /api/grievances/:id — admins may delete only resolved grievances in their hostel. */
+router.delete("/:id", requireAdmin, async (req, res, next) => {
+  try {
+    const { data: grievance, error } = await req.supabaseAdmin.from("grievances")
+      .select("id, student_id, status, students(hostel)").eq("id", req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!grievance) return res.status(404).json({ error: { message: "Grievance not found." } });
+    if (grievance.status !== "resolved") return res.status(409).json({ error: { message: "Only resolved grievances can be deleted." } });
+    if (req.role !== "super_admin") {
+      const expectedHostel = req.role === "boys_admin" ? "boys" : "girls";
+      if (String(grievance.students?.hostel || "").toLowerCase() !== expectedHostel)
+        return res.status(404).json({ error: { message: "Grievance not found." } });
+    }
+    const { error: auditError } = await req.supabaseAdmin.from("audit_logs").insert({
+      actor_id: req.userId, actor_role: req.role, action: "delete_resolved_grievance",
+      table_name: "grievances", record_id: grievance.id,
+      details: { student_id: grievance.student_id, hostel: grievance.students?.hostel, prior_status: grievance.status }
+    });
+    if (auditError) throw auditError;
+    const { error: deleteError } = await req.supabaseAdmin.from("grievances").delete().eq("id", grievance.id);
+    if (deleteError) throw deleteError;
+    return res.json({ data: { id: grievance.id, deleted: true } });
+  } catch (err) { next(err); }
+});
