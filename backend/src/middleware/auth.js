@@ -9,6 +9,7 @@
  */
 import { verifyAuth } from "@supabase/server/core";
 import { getUserClient, getAdminClient } from "../lib/supabase.js";
+import { extractRole, ADMIN_ROLES } from "./authorize.js";
 
 export async function authMiddleware(req, res, next) {
   try {
@@ -37,6 +38,26 @@ export async function authMiddleware(req, res, next) {
     req.userId = auth.jwtClaims?.sub;
     req.supabase = getUserClient(auth);
     req.supabaseAdmin = getAdminClient();
+
+    // Enforce the server-side single-session registry for administrators.
+    // Removing an admin's registry row is an immediate application-level revoke,
+    // even while a previously issued access JWT has not yet expired.
+    const role = extractRole(auth.jwtClaims);
+    if (ADMIN_ROLES.has(role)) {
+      const sessionId = auth.jwtClaims?.session_id;
+      if (!req.userId || !sessionId) {
+        return res.status(401).json({ error: { code: "ADMIN_SESSION_REVOKED", message: "Administrator session is no longer active. Please sign in again." } });
+      }
+      const { data: activeSession, error: sessionError } = await req.supabaseAdmin
+        .from("user_active_sessions")
+        .select("session_id, expires_at")
+        .eq("user_id", req.userId)
+        .maybeSingle();
+      if (sessionError) throw sessionError;
+      if (!activeSession || activeSession.session_id !== sessionId || new Date(activeSession.expires_at).getTime() <= Date.now()) {
+        return res.status(401).json({ error: { code: "ADMIN_SESSION_REVOKED", message: "Administrator session was revoked. Please sign in again." } });
+      }
+    }
     next();
   } catch (err) {
     console.error("[AUTH]", err);
