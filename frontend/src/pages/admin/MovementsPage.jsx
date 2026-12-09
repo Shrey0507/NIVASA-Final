@@ -25,6 +25,7 @@ import { StatCard } from "@/components/common/StatCard";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { SectionCard } from "@/components/common/SectionCard";
+import { Pagination } from "@/components/common/Pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -265,6 +266,8 @@ export default function MovementsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(ALL);
   const [showAdd, setShowAdd] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const load = useCallback(async () => {
     try {
@@ -298,7 +301,7 @@ export default function MovementsPage() {
     return { out, returned, overdue };
   }, [records]);
 
-  const visibleRecords = status === "overdue" ? records.filter(r => ["approved", "out"].includes(r.status) && r.expectedReturn && new Date(r.expectedReturn) < new Date()) : records;
+  const visibleRecords = status === "overdue" ? records.filter(r => ["approved", "out"].includes(r.status) && r.expectedReturn && new Date(r.expectedReturn) < new Date()) : records;\n  const pageRecords = visibleRecords.slice((page - 1) * pageSize, page * pageSize);
 
   const markReturned = async (record) => {
     await updateMovementRecord(record.id, {
@@ -402,7 +405,7 @@ export default function MovementsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {visibleRecords.map((r) => (
+              {pageRecords.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell>
                     <div className="font-medium">{r.studentName}</div>
