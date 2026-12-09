@@ -174,36 +174,56 @@ export default function GrievancesPage() {
       ) : (
         <div className="space-y-3">
           {items.map((g) => (
-            <button
+            <div
               key={g.id}
-              onClick={() => setActive(g)}
               className={cn(
-                "flex w-full flex-col gap-2 rounded-xl border border-l-4 bg-card p-4 text-left transition-all hover:shadow-md",
+                "rounded-xl border border-l-4 bg-card p-4 transition-all hover:shadow-md",
                 priorityBorder[g.priority],
               )}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium">{g.subject}</p>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="capitalize">
-                    {g.priority}
-                  </Badge>
-                  <StatusBadge status={g.status} />
+              <button
+                type="button"
+                onClick={() => setActive(g)}
+                className="flex w-full flex-col gap-2 text-left"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">{g.subject}</p>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="capitalize">{g.priority}</Badge>
+                    <StatusBadge status={g.status} />
+                  </div>
                 </div>
-              </div>
-              <p className="line-clamp-2 text-sm text-muted-foreground">
-                {g.description}
-              </p>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {g.studentName} {g.usn ? `· ${g.usn}` : ""}
-                </span>
-                <span>·</span>
-                <span>{g.category}</span>
-                <span>·</span>
-                <span>{formatDateTime(g.submittedDate)}</span>
-              </div>
-            </button>
+                <p className="line-clamp-2 text-sm text-muted-foreground">{g.description}</p>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{g.studentName || "Student name unavailable"}</span>
+                  <Badge variant="secondary">USN: {g.usn || "Not linked"}</Badge>
+                  <span>·</span><span>{g.category}</span><span>·</span><span>{formatDateTime(g.submittedDate)}</span>
+                </div>
+                <span className="text-xs text-primary">View grievance details</span>
+              </button>
+              {g.status === "resolved" && (
+                <div className="mt-3 flex justify-end border-t pt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={async (event) => {
+                      event.stopPropagation();
+                      if (!window.confirm(`Delete resolved grievance for ${g.usn || "this student"}? This action is permanent.`)) return;
+                      try {
+                        await deleteResolvedGrievance(g.id);
+                        await load();
+                        if (active?.id === g.id) setActive(null);
+                      } catch (deleteError) {
+                        window.alert(deleteError.message || "Could not delete grievance.");
+                      }
+                    }}
+                  >
+                    <Trash2 className="mr-1 size-4" /> Delete resolved grievance
+                  </Button>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       )}
