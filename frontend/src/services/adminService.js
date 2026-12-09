@@ -170,7 +170,7 @@ export const updateFeeRecord = async (id, data) =>
   })));
 
 export const getMovementRecords = async (filters = {}) =>
-  (await apiRequest(`/movements?${new URLSearchParams(filters)}`))
+  (await apiRequest(`/movements?${new URLSearchParams({ limit: 200, ...filters })}`)
     .data?.map(movement) || [];
 
 export const createMovementRecord = async (data) =>
