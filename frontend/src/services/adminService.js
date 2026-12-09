@@ -186,9 +186,18 @@ export const updateMovementRecord = async (id) =>
     method: "POST",
   })));
 
-export const getGrievances = async (filters = {}) =>
-  (await apiRequest(`/grievances?${new URLSearchParams(filters)}`))
+export const getGrievances = async (filters = {}) => {
+  const { search = "", priority = "", ...serverFilters } = filters;
+  const rows = (await apiRequest(`/grievances?${new URLSearchParams(serverFilters)}`))
     .data?.map(grievance) || [];
+  const term = String(search).trim().toLocaleLowerCase();
+  return rows.filter((g) => {
+    const matchesSearch = !term || [g.usn, g.studentName, g.subject, g.description, g.category]
+      .some((value) => String(value ?? "").toLocaleLowerCase().includes(term));
+    const matchesPriority = !priority || g.priority === priority;
+    return matchesSearch && matchesPriority;
+  });
+};
 
 export const updateGrievanceStatus = async (id, status) =>
   grievance(unwrap(await apiRequest(`/grievances/${id}`, {
