@@ -186,7 +186,7 @@ router.patch("/:id", requireAdmin, async (req, res, next) => {
 router.delete("/:id", requireAdmin, async (req, res, next) => {
   try {
     const { data: grievance, error } = await req.supabaseAdmin.from("grievances")
-      .select("id, student_id, status, students(hostel)").eq("id", req.params.id).maybeSingle();
+      .select("id, student_id, status, usn, title, subject, students(full_name, usn, hostel)").eq("id", req.params.id).maybeSingle();
     if (error) throw error;
     if (!grievance) return res.status(404).json({ error: { message: "Grievance not found." } });
     if (grievance.status !== "resolved") return res.status(409).json({ error: { message: "Only resolved grievances can be deleted." } });
@@ -198,7 +198,7 @@ router.delete("/:id", requireAdmin, async (req, res, next) => {
     const { error: auditError } = await req.supabaseAdmin.from("audit_logs").insert({
       actor_id: req.userId, actor_role: req.role, action: "delete_resolved_grievance",
       table_name: "grievances", record_id: grievance.id,
-      details: { student_id: grievance.student_id, hostel: grievance.students?.hostel, prior_status: grievance.status }
+      details: { student_id: grievance.student_id, usn: grievance.usn || grievance.students?.usn || null, student_name: grievance.students?.full_name || null, title: grievance.title || grievance.subject || null, hostel: grievance.students?.hostel || null, prior_status: grievance.status, deleted_at: new Date().toISOString() }
     });
     if (auditError) throw auditError;
     const { error: deleteError } = await req.supabaseAdmin.from("grievances").delete().eq("id", grievance.id);
