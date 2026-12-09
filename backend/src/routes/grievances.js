@@ -193,7 +193,8 @@ router.patch("/:id", requireAdmin, async (req, res, next) => {
 router.delete("/:id", requireAdmin, async (req, res, next) => {
   try {
     const { data: grievance, error } = await req.supabaseAdmin.from("grievances")
-      .select("id, student_id, status, usn, title, subject, students(full_name, usn, hostel)").eq("id", req.params.id).maybeSingle();
+      .select("id, student_id, status, usn, title, subject, students(full_name, usn, hostel)")
+      .eq("id", req.params.id).maybeSingle();
     if (error) throw error;
     if (!grievance) return res.status(404).json({ error: { message: "Grievance not found." } });
     if (grievance.status !== "resolved") return res.status(409).json({ error: { message: "Only resolved grievances can be deleted." } });
@@ -202,14 +203,16 @@ router.delete("/:id", requireAdmin, async (req, res, next) => {
       if (String(grievance.students?.hostel || "").toLowerCase() !== expectedHostel)
         return res.status(404).json({ error: { message: "Grievance not found." } });
     }
-    const { error: auditError } = await req.supabaseAdmin.from("audit_logs").insert({
-      actor_id: req.userId, actor_role: req.role, action: "delete_resolved_grievance",
-      table_name: "grievances", record_id: grievance.id,
-      details: { student_id: grievance.student_id, usn: grievance.usn || grievance.students?.usn || null, student_name: grievance.students?.full_name || null, title: grievance.title || grievance.subject || null, hostel: grievance.students?.hostel || null, prior_status: grievance.status, deleted_at: new Date().toISOString() }
+    const { data: deleted, error: deleteError } = await req.supabaseAdmin.rpc("delete_resolved_grievance_with_audit", {
+      p_grievance_id: req.params.id,
+      p_actor_id: req.userId,
+      p_actor_role: req.role,
     });
-    if (auditError) throw auditError;
-    const { error: deleteError } = await req.supabaseAdmin.from("grievances").delete().eq("id", grievance.id);
-    if (deleteError) throw deleteError;
-    return res.json({ data: { id: grievance.id, deleted: true } });
+    if (deleteError) {
+      if (deleteError.code === "P0002") return res.status(404).json({ error: { message: "Grievance not found." } });
+      if (deleteError.code === "P0001") return res.status(409).json({ error: { message: deleteError.message } });
+      throw deleteError;
+    }
+    return res.json({ data: deleted });
   } catch (err) { next(err); }
 });
