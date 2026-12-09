@@ -35,6 +35,8 @@ const movement = (m = {}) => ({
 const grievance = (g = {}) => ({
   ...g,
   subject: g.title ?? g.subject,
+  usn: g.usn ?? g.students?.usn,
+  studentName: g.students?.full_name ?? g.studentName,
   submittedDate: g.created_at,
   responses:
     g.responses ??
@@ -239,3 +241,5 @@ export const updateMessMenu = async (id, data) =>
 
 export const getMessFeedback = async () =>
   (await apiRequest("/mess/feedback?limit=200")).data || [];
+
+export const deleteResolvedGrievance = async (id) => apiRequest(`/grievances/${id}`, { method: "DELETE" });
