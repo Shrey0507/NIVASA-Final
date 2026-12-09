@@ -1,6 +1,6 @@
 import { apiRequest } from "@/lib/apiClient";
 const mapFee = (f = {}) => ({ ...f, category: f.fee_type ?? f.category, term: f.term ?? f.academic_term, dueDate: f.due_date, paid: f.paid_amount ?? (f.status === "paid" ? Number(f.amount) : 0), balance: f.balance ?? (f.status === "paid" ? 0 : Number(f.amount)) });
-const mapGrievance = (g = {}) => ({ ...g, subject: g.title, submittedDate: g.created_at, responses: g.responses ?? (g.response ? [{ id: "response", respondent: "Admin", message: g.response, timestamp: g.updated_at }] : []) });
+const mapGrievance = (g = {}) => ({ ...g, subject: g.title ?? g.subject, usn: g.usn, submittedDate: g.created_at, responses: g.responses ?? (g.response ? [{ id: "response", respondent: "Admin", message: g.response, timestamp: g.updated_at }] : []) });
 const mapMovement = (m = {}) => ({ ...m, type: m.movement_type ?? m.type, reason: m.reason ?? m.purpose, requestedDateTime: m.expected_return_time ?? m.expected_return, submittedAt: m.created_at, reviewedAt: m.approved_at ?? m.rejected_at ?? m.updated_at, actualReturn: m.actual_return_time ?? m.actual_return, adminRemarks: m.remarks });
 const mapNotice = (n = {}) => ({ ...n, body: n.content, audience: n.audience ?? n.target_audience, author: n.published_by, publishDate: n.published_at ?? n.created_at, status: n.status ?? "published" });
 export async function getMyFees() { return (await apiRequest("/fees?limit=100")).data?.map(mapFee) || []; }
