@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MessageSquareWarning, Search } from "lucide-react";
+import { MessageSquareWarning, Search, Trash2 } from "lucide-react";
 
 import {
   addGrievanceResponse,
   getGrievances,
   updateGrievanceStatus,
+  deleteResolvedGrievance,
 } from "@/services/adminService";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
@@ -195,7 +196,7 @@ export default function GrievancesPage() {
               </p>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
-                  {g.studentName}
+                  {g.studentName} {g.usn ? `· ${g.usn}` : ""}
                 </span>
                 <span>·</span>
                 <span>{g.category}</span>
@@ -211,12 +212,13 @@ export default function GrievancesPage() {
         grievance={active}
         onClose={() => setActive(null)}
         onChanged={load}
+        onDeleted={load}
       />
     </>
   );
 }
 
-function GrievanceDetail({ grievance, onClose, onChanged }) {
+function GrievanceDetail({ grievance, onClose, onChanged, onDeleted }) {
   const [response, setResponse] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -235,6 +237,13 @@ function GrievanceDetail({ grievance, onClose, onChanged }) {
     return updated;
   };
 
+  const deleteResolved = async () => {
+    if (grievance.status !== "resolved" || !window.confirm("Delete this resolved grievance permanently?")) return;
+    setSaving(true);
+    try { await deleteResolvedGrievance(grievance.id); onDeleted?.(); onClose(); }
+    finally { setSaving(false); }
+  };
+
   const sendResponse = async () => {
     if (!response.trim()) return;
     setSaving(true);
@@ -251,7 +260,7 @@ function GrievanceDetail({ grievance, onClose, onChanged }) {
         <DialogHeader>
           <DialogTitle>{grievance.subject}</DialogTitle>
           <DialogDescription>
-            {grievance.studentName} ({grievance.usn}) · {grievance.category} ·{" "}
+            {grievance.studentName} ({grievance.usn || "USN unavailable"}) · {grievance.category} ·{" "}
             {formatDateTime(grievance.submittedDate)}
           </DialogDescription>
         </DialogHeader>
@@ -305,6 +314,7 @@ function GrievanceDetail({ grievance, onClose, onChanged }) {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {grievance.status === "resolved" && <Button variant="destructive" onClick={deleteResolved} disabled={saving}><Trash2 className="mr-1 size-4"/> Delete resolved grievance</Button>}
             <Button onClick={sendResponse} disabled={saving || !response.trim()}>
               Send response
             </Button>
