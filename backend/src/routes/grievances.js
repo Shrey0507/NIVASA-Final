@@ -83,17 +83,24 @@ router.post("/", async (req, res, next) => {
     let studentId = req.body.student_id;
 
     if (req.role === "student") {
-      const { data: studentRec } = await req.supabaseAdmin
+      const { data: studentRec, error: studentError } = await req.supabaseAdmin
         .from("students")
-        .select("id")
+        .select("id, usn")
         .eq("auth_id", req.userId)
         .maybeSingle();
+      if (studentError) throw studentError;
       if (!studentRec) {
         return res.status(400).json({
           error: { message: "No student record linked to this account." },
         });
       }
       studentId = studentRec.id;
+    } else if (studentId) {
+      // Admin-created records must still point to a real student row.
+      const { data: studentRec, error: studentError } = await req.supabaseAdmin
+        .from("students").select("id").eq("id", studentId).maybeSingle();
+      if (studentError) throw studentError;
+      if (!studentRec) return res.status(400).json({ error: { message: "Invalid student record." } });
     }
 
     const { subject, category, description } = req.body || {};
