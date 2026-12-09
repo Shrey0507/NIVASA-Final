@@ -15,7 +15,6 @@ import noticesRouter from "./routes/notices.js";
 import messRouter from "./routes/mess.js";
 import accountsRouter from "./routes/accounts.js";
 import pushNotificationsRouter from "./routes/pushNotifications.js";
-import pushNotificationsRouter from "./routes/pushNotifications.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -26,7 +25,6 @@ app.use("/api/auth", authPublicRouter);
 app.use("/api", authMiddleware);
 app.use("/api", attachRole);
 app.use("/api/auth", authProtectedRouter);
-app.use("/api/push", requireRole("super_admin", "boys_admin", "girls_admin", "student"), pushNotificationsRouter);
 app.use("/api/push", requireRole("super_admin", "boys_admin", "girls_admin", "student"), pushNotificationsRouter);
 app.use("/api/dashboard", requireAdmin, enforceHostelScope, dashboardRouter);
 app.use("/api/students", requireAdmin, enforceHostelScope, studentsRouter);
