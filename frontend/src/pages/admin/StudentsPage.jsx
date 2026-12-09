@@ -4,6 +4,7 @@ import { Search, UserPlus } from "lucide-react";
 import { deleteStudent, getStudents } from "@/services/adminService";
 import { useDebounce } from "@/hooks/useDebounce";
 import { PageHeader } from "@/components/common/PageHeader";
+import { Pagination } from "@/components/common/Pagination";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ export default function StudentsPage() {
   const [search, setSearch] = useState("");
   const [hostel, setHostel] = useState(ALL);
   const [department, setDepartment] = useState(ALL);
-  const [status, setStatus] = useState(ALL);
+  const [status, setStatus] = useState(ALL);\n  const [page, setPage] = useState(1);\n  const pageSize = 10;
   const debouncedSearch = useDebounce(search, 300);
 
   const [showForm, setShowForm] = useState(false);
@@ -189,7 +190,7 @@ export default function StudentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {students.map((s) => (
+              {students.slice((page - 1) * pageSize, page * pageSize).map((s) => (
                 <TableRow key={s.id}>
                   <TableCell>
                     <div className="font-medium">{s.fullName}</div>
