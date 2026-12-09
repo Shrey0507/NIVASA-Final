@@ -8,7 +8,6 @@ import {
   deleteResolvedGrievance,
 } from "@/services/adminService";
 import { PageHeader } from "@/components/common/PageHeader";
-import { StatCard } from "@/components/common/StatCard";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { cn } from "@/lib/utils";
@@ -97,23 +96,64 @@ export default function GrievancesPage() {
         description="Review, respond to and resolve resident complaints."
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Open"
-          value={stats.open}
-          accent="bg-destructive/10 text-destructive"
-        />
-        <StatCard
-          label="In progress"
-          value={stats.inProgress}
-          accent="bg-warning/10 text-warning"
-        />
-        <StatCard
-          label="Resolved"
-          value={stats.resolved}
-          accent="bg-success/10 text-success"
-        />
-      </div>
+      <section className="grid gap-4 rounded-2xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)] lg:items-center">
+        <div className="relative mx-auto h-[210px] w-full max-w-[280px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={[
+                  { name: "Open", value: stats.open, color: "#ef4444", key: "open" },
+                  { name: "In progress", value: stats.inProgress, color: "#f59e0b", key: "in_progress" },
+                  { name: "Resolved", value: stats.resolved, color: "#22c55e", key: "resolved" },
+                ]}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                innerRadius={62}
+                outerRadius={88}
+                paddingAngle={stats.open + stats.inProgress + stats.resolved > 0 ? 3 : 0}
+                stroke="none"
+                onClick={(entry) => setStatus(entry.key)}
+                isAnimationActive
+              >
+                {[
+                  { color: "#ef4444" },
+                  { color: "#f59e0b" },
+                  { color: "#22c55e" },
+                ].map((entry, index) => <Cell key={index} fill={entry.color} />)}
+              </Pie>
+              <Tooltip formatter={(value, name) => [value, name]} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-3xl font-bold tabular-nums">{stats.open + stats.inProgress + stats.resolved}</span>
+            <span className="text-xs text-muted-foreground">Total shown</span>
+          </div>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+          {[
+            { label: "Open", value: stats.open, key: "open", color: "bg-red-500", text: "text-red-500" },
+            { label: "In progress", value: stats.inProgress, key: "in_progress", color: "bg-amber-500", text: "text-amber-500" },
+            { label: "Resolved", value: stats.resolved, key: "resolved", color: "bg-emerald-500", text: "text-emerald-500" },
+          ].map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              onClick={() => setStatus(status === entry.key ? ALL : entry.key)}
+              className={cn("flex items-center justify-between rounded-xl border px-4 py-3 text-left transition hover:bg-muted/60", status === entry.key && "border-primary bg-muted")}
+              aria-pressed={status === entry.key}
+            >
+              <span className="flex items-center gap-3">
+                <span className={cn("size-3 rounded-full", entry.color)} />
+                <span className="text-sm font-medium">{entry.label}</span>
+              </span>
+              <span className={cn("text-2xl font-semibold tabular-nums", entry.text)}>{entry.value}</span>
+            </button>
+          ))}
+          <p className="text-xs text-muted-foreground sm:col-span-3 lg:col-span-1">Tap a status to filter the list. Tap it again to show all.</p>
+        </div>
+      </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative flex-1 sm:min-w-[220px]">
